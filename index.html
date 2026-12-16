@@ -83,21 +83,18 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
 .preview-seed{opacity:.92;cursor:grab}
 .preview-frame{fill:none;stroke:var(--accent);stroke-width:.1;stroke-dasharray:.3 .16;animation:dashmove 1s linear infinite}
 @keyframes dashmove{to{stroke-dashoffset:-.46}}
-.win-line{fill:none;stroke:var(--gold);stroke-width:.34;stroke-linecap:round;opacity:.92;
-  animation:winpulse .7s ease-in-out infinite alternate}
-.win-line-under{fill:none;stroke:rgba(255,255,255,.6);stroke-width:.52;stroke-linecap:round}
-.win-line.draw{stroke-dasharray:1;stroke-dashoffset:1;
-  animation:windraw .85s ease-out .12s forwards,winpulse .7s ease-in-out .97s infinite alternate}
-@keyframes windraw{to{stroke-dashoffset:0}}
-.win-ring{fill:none;stroke:var(--gold);stroke-width:.1;animation:winpulse .7s ease-in-out infinite alternate}
-@keyframes winpulse{from{opacity:.55}to{opacity:1}}
-/* ぐ〜っポン！！ 7つの花が順に膨らんで咲く（transform/opacityだけ・軽い） */
-.win-bloom{transform-box:fill-box;transform-origin:center;animation:bloom .55s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes bloom{0%{transform:scale(.15)}55%{transform:scale(1.28)}78%{transform:scale(.94)}100%{transform:scale(1.08)}}
-.win-pop-ring{fill:none;stroke:#fff3b0;stroke-width:.09;transform-box:fill-box;transform-origin:center;
-  animation:popring .5s ease-out both}
-@keyframes popring{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1.55);opacity:0}}
-.place-pop{transform-origin:center;animation:placepop .32s ease}
+/* ぐ〜っポン！！ 線は引かず、7つの花そのものを大きく膨らませて満開に
+   （transform/opacityだけ・軽い） */
+.win-bloom{transform-box:fill-box;transform-origin:center;
+  animation:bloom .62s cubic-bezier(.2,1.45,.35,1) both}
+@keyframes bloom{0%{transform:scale(.12) rotate(-14deg)}
+  52%{transform:scale(1.38) rotate(5deg)}
+  76%{transform:scale(.96) rotate(-2deg)}
+  100%{transform:scale(1.14) rotate(0deg)}}
+.win-pop-ring{fill:none;stroke:#fff3b0;stroke-width:.1;transform-box:fill-box;transform-origin:center;
+  animation:popring .55s ease-out both}
+@keyframes popring{0%{transform:scale(.3);opacity:.95}100%{transform:scale(1.7);opacity:0}}
+.place-pop{transform-box:fill-box;transform-origin:center;animation:placepop .32s ease}
 @keyframes placepop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 /* tray */
 #tray{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px 10px;
@@ -2067,32 +2064,34 @@ function flowerSVG(parent,cx,cy,r,color){
    デザインA「木の花畑」: 木枠＋色マス（橙=黄ドット／紫=白ダイヤ）で読みやすく */
 function seedSVG(parent,fx,fy,pattern,rot,opts){
   opts=opts||{};
-  const g=el('g',{class:'seed-tile'+(opts.last?' last':'')+(opts.pop?' place-pop':''),
+  const g=el('g',{class:'seed-tile'+(opts.last?' last':''),
     transform:`translate(${fx} ${fy})`},parent);
+  /* ポップは内側で。外側のtranslateをCSS transformで上書きしない */
+  const inner=opts.pop?el('g',{class:'place-pop'},g):g;
   el('rect',{x:0.02,y:0.02,width:1.96,height:1.96,rx:0.20,
     fill:opts.risk?'#241a33':'#a9743a',
-    stroke:opts.risk?'#0f0a18':'#6e451e','stroke-width':0.06,class:'tile-frame'},g);
+    stroke:opts.risk?'#0f0a18':'#6e451e','stroke-width':0.06,class:'tile-frame'},inner);
   const pat=L.rotatePattern(pattern,rot||0);
   const pos=[[0,0],[1,0],[0,1],[1,1]];
   pat.forEach((c,i)=>{
     const [cx,cy]=pos[i];
     el('rect',{x:cx+0.07,y:cy+0.07,width:0.86,height:0.86,rx:0.13,
       fill:c==='red'?'#e8481f':'#6d34a8',
-      stroke:c==='red'?'#b92a1d':'#4c2278','stroke-width':0.035},g);
+      stroke:c==='red'?'#b92a1d':'#4c2278','stroke-width':0.035},inner);
     if(c==='red'){
-      el('circle',{cx:cx+0.5,cy:cy+0.5,r:0.13,fill:'#ffd94d',stroke:'#e09a00','stroke-width':0.03},g);
+      el('circle',{cx:cx+0.5,cy:cy+0.5,r:0.13,fill:'#ffd94d',stroke:'#e09a00','stroke-width':0.03},inner);
     }else{
       el('path',{d:`M${cx+0.5} ${cy+0.30} L${cx+0.70} ${cy+0.5} L${cx+0.5} ${cy+0.70} L${cx+0.30} ${cy+0.5} Z`,
-        fill:'#f4ecff'},g);
+        fill:'#f4ecff'},inner);
     }
   });
   if(opts.risk){
-    const t=el('text',{x:1,y:0.30,'text-anchor':'middle','font-size':0.30},g);
+    const t=el('text',{x:1,y:0.30,'text-anchor':'middle','font-size':0.30},inner);
     t.textContent='⚠';
   }
   /* 向きが分かる小さな点（回転の目印） */
   el('circle',{cx:0.16,cy:0.16,r:0.065,fill:'#fff3d6',stroke:'#6e451e','stroke-width':0.02,opacity:0.95,
-    transform:`rotate(${(rot||0)*90} 1 1)`},g);
+    transform:`rotate(${(rot||0)*90} 1 1)`},inner);
   return g;
 }
 function seedPreviewSVG(pattern,rot,risk,size){
@@ -2116,8 +2115,8 @@ function boardBBox(){
   let minX=-1.4,maxX=3.4,minY=-1.4,maxY=3.4;
   const pts=[];
   if(game){
-    game.placed.forEach(s=>pts.push([s.fx,s.fy],[s.fx+2,s.fy+2]));
-    if(isMyTurnToPlace())L.candidatePositions(game).forEach(c=>pts.push([c.fx,c.fy],[c.fx+2,c.fy+2]));
+    game.placed.forEach(s=>pts.push([s.fx-2,s.fy-2],[s.fx+4,s.fy+4]));
+    /* 候補分まで常に含める。手番ごとにズームが往復しないように */
   }
   pts.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);});
   return {minX:minY===1e9?0:minX,maxX,minY,maxY};
@@ -2195,17 +2194,27 @@ function renderBoard(){
         pf.id='previewFrame';
       }
     }
-    /* 勝ちライン: ぐ〜っポン！！ 7つの花が順に膨らんで咲く */
+    /* CPUが置く場所を少し見せる（無言の待ちにしない） */
+    if(mode==='cpu'&&game.phase==='place'&&game.turn!==myIndex&&selected&&game.current){
+      const pg=seedSVG(g,selected.fx,selected.fy,game.current.pattern,previewRot,
+        {risk:game.current.risk});
+      pg.setAttribute('class','seed-tile preview-seed');pg.setAttribute('opacity','0.75');
+    }
+    /* ぐ〜っポン！！ 線の代わりに7つの花を大きく膨らませて満開にする */
     if(game.phase==='over'&&game.winLines.length){
+      const bloomed=new Set();
       for(const line of game.winLines){
-        const a=line.cells[0],b=line.cells[line.cells.length-1];
-        el('line',{x1:a[0]+0.5,y1:a[1]+0.5,x2:b[0]+0.5,y2:b[1]+0.5,class:'win-line-under'},g);
-        el('line',{x1:a[0]+0.5,y1:a[1]+0.5,x2:b[0]+0.5,y2:b[1]+0.5,class:'win-line draw',pathLength:1},g);
         line.cells.forEach((cell,i)=>{
+          const bk=cell[0]+','+cell[1]+','+line.color;
+          if(bloomed.has(bk))return; bloomed.add(bk);
           const delay=(i*0.095).toFixed(3)+'s'; /* seSevenの7音と同期 */
-          const ring=el('circle',{cx:cell[0]+0.5,cy:cell[1]+0.5,r:0.52,class:'win-pop-ring'},g);
+          const ring=el('circle',{cx:cell[0]+0.5,cy:cell[1]+0.5,r:0.8,class:'win-pop-ring'},g);
           ring.style.animationDelay=delay;
-          const bloom=flowerSVG(g,cell[0]+0.5,cell[1]+0.5,0.47,line.color);
+          /* 白い後光で盤から浮かせ、花びらが隣と重なる大きさで満開 */
+          const halo=el('circle',{cx:cell[0]+0.5,cy:cell[1]+0.5,r:0.74,
+            fill:'rgba(255,251,230,.88)',class:'win-bloom'},g);
+          halo.style.animationDelay=delay;
+          const bloom=flowerSVG(g,cell[0]+0.5,cell[1]+0.5,0.72,line.color);
           bloom.setAttribute('class','win-bloom');
           bloom.style.animationDelay=delay;
         });
@@ -2219,6 +2228,7 @@ let justPlaced=false;
 /* パン / ピンチズーム / タップ候補 / ドラッグ仮置き（画面ロック） */
 const pointers=new Map();
 let panStart=null,pinchStart=null,tapStart=null,draggingPreview=false,pinchUsed=false;
+let dragGrabOffset={x:0,y:0}; /* 候補中心から指までのずれ。吸着で跳ばないため保持 */
 let trayDrag=null,trayMoved=false;
 /* pointermove の rAF 反映は1枠だけ。指を離す/画面遷移で必ず確定か破棄し、
    離した後・次の手番に古い移動が効かないようにする */
@@ -2241,16 +2251,17 @@ function resetBoardPointers(){
   cancelPendingMove();
   pointers.clear();panStart=null;pinchStart=null;tapStart=null;
   draggingPreview=false;pinchUsed=false;trayDrag=null;trayMoved=false;
+  dragGrabOffset={x:0,y:0};
   const g=document.getElementById('dragGhost');if(g)g.classList.add('hidden');
 }
 /* 候補は手番ごとに1回だけ計算（ドラッグ中の再計算をなくす） */
 let legalCacheKey='',legalCacheList=[];
 function legalCache(){
   if(!game||!game.current)return [];
-  const k=[gameSeq,game.turn,game.current.pattern.join(''),
+  /* ドラッグ中も毎回呼ばれるので、盤面文字列は作らず手数で判定する */
+  const k=[gameSeq,game.moveCount,game.turn,game.current.pattern.join(''),
     game.current.risk?1:0,game.settings.variant?1:0,
-    game.settings.riskNoSeven?1:0,
-    game.placed.map(x=>x.fx+','+x.fy+','+x.pattern.join('')+','+(x.rot||0)).join(';')].join('|');
+    game.settings.riskNoSeven?1:0].join('|');
   if(k!==legalCacheKey){legalCacheKey=k;legalCacheList=L.legalPlacements(game);}
   return legalCacheList;
 }
@@ -2265,25 +2276,67 @@ function nearestCandidate(bx,by,maxDist){
 }
 function candidateAt(bx,by){
   if(!game||!isMyTurnToPlace())return null;
-  for(const c of legalCache())
-    if(bx>=c.fx-0.15&&bx<=c.fx+2.15&&by>=c.fy-0.15&&by<=c.fy+2.15)return c;
-  return null;
+  /* 候補同士が重なる（特に半分ずらし）ので、最初に当たったものではなく
+     指に一番近い中心の候補を選ぶ。でないと隣へ吸着して反応が悪く感じる */
+  let best=null,bestD=1e9;
+  for(const c of legalCache()){
+    if(bx<c.fx-0.15||bx>c.fx+2.15||by<c.fy-0.15||by>c.fy+2.15)continue;
+    const d=Math.hypot(c.fx+1-bx,c.fy+1-by);
+    if(d<bestD){bestD=d;best=c;}
+  }
+  return best;
+}
+/* 仮置き表示だけを即時更新する。全再描画（盤面SVG作り直し）を待たない */
+function showPreviewLight(){
+  if(!selected||!game||!game.current)return;
+  const g=document.getElementById('viewG');
+  if(!g){renderAll();return;}
+  let pg=document.getElementById('previewSeed');
+  if(!pg){
+    pg=seedSVG(g,selected.fx,selected.fy,game.current.pattern,previewRot,
+      {risk:game.current.risk});
+    pg.setAttribute('class','seed-tile preview-seed');pg.id='previewSeed';
+    const pf=el('rect',{x:selected.fx-0.02,y:selected.fy-0.02,width:2.04,height:2.04,
+      rx:0.26,class:'preview-frame'},g);
+    pf.id='previewFrame';
+  }else{
+    pg.setAttribute('transform',`translate(${selected.fx} ${selected.fy})`);
+    const pf=document.getElementById('previewFrame');
+    if(pf){pf.setAttribute('x',selected.fx-0.02);pf.setAttribute('y',selected.fy-0.02);}
+  }
+  document.querySelectorAll('#board .candidate').forEach(r=>{
+    r.classList.toggle('hot',+r.dataset.fx===selected.fx&&+r.dataset.fy===selected.fy);
+  });
+  $('placeBtn').disabled=!L.canPlace(game,selected.fx,selected.fy,previewRot);
+  $('hint').textContent='回して置く！';
 }
 function selectCandidate(c,fromDrag){
   if(!c)return;
   /* 同じ候補をもう一度タップしても置かない。確定は「置く！」だけ */
-  if(selected&&selected.fx===c.fx&&selected.fy===c.fy){SE.select();renderAll();return;}
+  if(selected&&selected.fx===c.fx&&selected.fy===c.fy){SE.select();showPreviewLight();return;}
   selected={fx:c.fx,fy:c.fy};
   /* リスク7禁止で今の向きが置けない場合は置ける向きへ自動で回す */
+  let rotChanged=false;
   if(game.current&&!L.canPlace(game,c.fx,c.fy,previewRot)){
     const ok=c.rots&&c.rots[0];
-    if(ok!=null)previewRot=ok;
+    if(ok!=null&&ok!==previewRot){previewRot=ok;rotChanged=true;}
   }
-  SE.select();renderAll();
+  SE.select();
+  if(rotChanged&&document.getElementById('previewSeed')){
+    const pg=document.getElementById('previewSeed');
+    const fresh=seedSVG(pg.parentNode,selected.fx,selected.fy,
+      game.current.pattern,previewRot,{risk:game.current.risk});
+    fresh.setAttribute('class','seed-tile preview-seed');fresh.id='previewSeed';
+    pg.parentNode.replaceChild(fresh,pg);
+    const cur=$('currentSeed');cur.innerHTML='';
+    cur.appendChild(seedPreviewSVG(game.current.pattern,previewRot,game.current.risk,84));
+  }
+  showPreviewLight();
 }
 /* ドラッグ中は全再描画せず、仮置きのtransformと候補の強調だけ直書きする */
 function dragSelect(c){
-  if(!c||(selected&&selected.fx===c.fx&&selected.fy===c.fy))return;
+  if(!c)return;
+  if(selected&&selected.fx===c.fx&&selected.fy===c.fy){showPreviewLight();return;}
   const hadPreview=!!document.getElementById('previewSeed');
   selected={fx:c.fx,fy:c.fy};
   let rotChanged=false;
@@ -2291,16 +2344,16 @@ function dragSelect(c){
     const ok=c.rots&&c.rots[0];
     if(ok!=null&&ok!==previewRot){previewRot=ok;rotChanged=true;}
   }
-  if(!hadPreview||rotChanged){renderAll();return;}
-  const pg=document.getElementById('previewSeed');
-  pg.setAttribute('transform',`translate(${c.fx} ${c.fy})`);
-  const pf=document.getElementById('previewFrame');
-  if(pf){pf.setAttribute('x',c.fx-0.02);pf.setAttribute('y',c.fy-0.02);}
-  document.querySelectorAll('#board .candidate').forEach(r=>{
-    r.classList.toggle('hot',+r.dataset.fx===c.fx&&+r.dataset.fy===c.fy);
-  });
-  $('placeBtn').disabled=false;
-  $('hint').textContent='回して置く！';
+  if(rotChanged&&hadPreview){
+    const pg=document.getElementById('previewSeed');
+    const fresh=seedSVG(pg.parentNode,c.fx,c.fy,
+      game.current.pattern,previewRot,{risk:game.current.risk});
+    fresh.setAttribute('class','seed-tile preview-seed');fresh.id='previewSeed';
+    pg.parentNode.replaceChild(fresh,pg);
+    const cur=$('currentSeed');cur.innerHTML='';
+    cur.appendChild(seedPreviewSVG(game.current.pattern,previewRot,game.current.risk,84));
+  }
+  showPreviewLight();
 }
 /* 回転も軽量に: 仮置きとトレイのシードだけ差し替える */
 function rotatePreview(){
@@ -2317,6 +2370,22 @@ function rotatePreview(){
     $('placeBtn').disabled=!L.canPlace(game,selected.fx,selected.fy,previewRot);
   }else renderAll();
 }
+/* ドラッグ中、指に連続追従する半透明ゴースト。吸着先は盤の仮置きで示す */
+function showDragGhost(x,y){
+  if(!game||!game.current)return;
+  const ghost=$('dragGhost');
+  const size=Math.max(44,Math.min(140,view.scale*2));
+  ghost.innerHTML='';ghost.style.width=size+'px';ghost.style.height=size+'px';
+  ghost.style.opacity='0.55';
+  ghost.appendChild(seedPreviewSVG(game.current.pattern,previewRot,game.current.risk,size));
+  ghost.classList.remove('hidden');
+  ghost.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+}
+function moveDragGhost(x,y){
+  $('dragGhost').style.transform=
+    `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+}
+function hideDragGhost(){$('dragGhost').classList.add('hidden');}
 function initBoardPointer(){
   const svg=$('board');
   svg.addEventListener('pointerdown',e=>{
@@ -2333,16 +2402,23 @@ function initBoardPointer(){
       const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
       const bp=screenToBoard(mx,my); /* 中点の下の盤面点を固定する */
       pinchStart={d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),scale:view.scale,bx:bp.x,by:bp.y};
-      panStart=null;draggingPreview=false;tapStart=null;
+      panStart=null;draggingPreview=false;tapStart=null;hideDragGhost();
     }else if(pointers.size===1){
       const bp=screenToBoard(e.clientX,e.clientY);
-      tapStart={x:e.clientX,y:e.clientY,t:Date.now(),
-        wasSelected:!!(selected&&bp.x>=selected.fx&&bp.x<=selected.fx+2&&
-                       bp.y>=selected.fy&&bp.y<=selected.fy+2)};
+      const downCand=candidateAt(bp.x,bp.y);
+      tapStart={x:e.clientX,y:e.clientY,t:Date.now(),downCand:!!downCand,
+        downSel:selected?{fx:selected.fx,fy:selected.fy}:null,
+        wasSelected:!!(selected&&downCand&&downCand.fx===selected.fx&&
+                       downCand.fy===selected.fy)};
       /* 仮置き・候補の上から始めたらシード操作、それ以外はパン */
-      draggingPreview=!!candidateAt(bp.x,bp.y);
+      draggingPreview=!!downCand;
       panStart={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty,moved:false};
-      if(draggingPreview)dragSelect(candidateAt(bp.x,bp.y));
+      if(downCand){
+        /* 指が中心からずれていても、そのずれを保って追従する */
+        dragGrabOffset={x:bp.x-(downCand.fx+1),y:bp.y-(downCand.fy+1)};
+        dragSelect(downCand); /* 触れた瞬間に仮置き（離すまで待たない） */
+        showDragGhost(e.clientX,e.clientY);
+      }
     }
     e.preventDefault();
   });
@@ -2350,29 +2426,27 @@ function initBoardPointer(){
     if(!pointers.has(e.pointerId))return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const cx=e.clientX,cy=e.clientY;
+    /* rAF待ちにせずその場で反映する。描画はブラウザが次フレームで行うので、
+       ここで待つと指より1フレーム遅れて見える */
     if(pointers.size===2&&pinchStart){
       const [a,b]=[...pointers.values()];
       const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
       const ps=pinchStart;
-      queueMove(()=>{
-        if(pinchStart!==ps)return;
-        const ns=clamp(ps.scale*d/ps.d,5,220);
-        const r=svg.getBoundingClientRect();
-        view.tx=(mx-r.left)-ps.bx*ns; /* 指の中点が中心のまま */
-        view.ty=(my-r.top)-ps.by*ns;
-        view.scale=ns;view.autoFit=false;applyView();
-      });
+      const ns=clamp(ps.scale*d/ps.d,5,220);
+      const r=svg.getBoundingClientRect();
+      view.tx=(mx-r.left)-ps.bx*ns; /* 指の中点が中心のまま */
+      view.ty=(my-r.top)-ps.by*ns;
+      view.scale=ns;view.autoFit=false;applyView();
     }else if(draggingPreview){
-      queueMove(()=>{
-        const bp=screenToBoard(cx,cy);
-        dragSelect(nearestCandidate(bp.x,bp.y,2.3)); /* 指に吸着 */
-      });
+      moveDragGhost(cx,cy);
+      const bp=screenToBoard(cx,cy);
+      dragSelect(nearestCandidate(bp.x-dragGrabOffset.x,bp.y-dragGrabOffset.y,2.3));
     }else if(panStart){
       const dx=cx-panStart.x,dy=cy-panStart.y;
-      if(Math.hypot(dx,dy)>7)panStart.moved=true;
+      if(Math.hypot(dx,dy)>3)panStart.moved=true;
       if(panStart.moved){
-        const tx=panStart.tx+dx,ty=panStart.ty+dy;
-        queueMove(()=>{view.tx=tx;view.ty=ty;view.autoFit=false;applyView();});
+        view.tx=panStart.tx+dx;view.ty=panStart.ty+dy;
+        view.autoFit=false;applyView();
       }
     }
     e.preventDefault();
@@ -2381,22 +2455,31 @@ function initBoardPointer(){
     if(!pointers.has(e.pointerId))return;
     /* 最後の移動を離す前に反映（離した後に効くと次の手番を汚す）。
        キャンセル時は反映しない */
-    if(e.type==='pointercancel')cancelPendingMove();else flushPendingMove();
+    const cancelled=e.type==='pointercancel';
+    if(cancelled)cancelPendingMove();else flushPendingMove();
+    hideDragGhost();
     const wasPinch=pointers.size>=2||pinchUsed;
     pointers.delete(e.pointerId);
     if(pointers.size<2)pinchStart=null;
-    if(!wasPinch&&tapStart&&Date.now()-tapStart.t<450&&
+    if(!cancelled&&!wasPinch&&draggingPreview&&
+       Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)>=9){
+      /* 離した位置で最後に判定（速いフリックでも指の場所に仮置き） */
+      const bp=screenToBoard(e.clientX,e.clientY);
+      dragSelect(nearestCandidate(bp.x-dragGrabOffset.x,bp.y-dragGrabOffset.y,2.3));
+      if(selected)SE.select();
+    }else if(!cancelled&&!wasPinch&&tapStart&&Date.now()-tapStart.t<450&&
        Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<9){
       const bp=screenToBoard(e.clientX,e.clientY);
       if(tapStart.wasSelected&&selected&&isMyTurnToPlace()&&
+         tapStart.downSel&&selected.fx===tapStart.downSel.fx&&
+         selected.fy===tapStart.downSel.fy&&
          bp.x>=selected.fx&&bp.x<=selected.fx+2&&bp.y>=selected.fy&&bp.y<=selected.fy+2){
         rotatePreview(); /* 仮置きタップ1回で回転 */
-      }else{
+      }else if(!tapStart.downCand){
+        /* 候補上タップはpointerdownで仮置き済み。離した時に再選択しない */
         const c=candidateAt(bp.x,bp.y)||nearestCandidate(bp.x,bp.y,1.2);
         if(c)selectCandidate(c,false);
       }
-    }else if(draggingPreview&&selected){
-      SE.select(); /* ドラッグして離す＝仮置き完了 */
     }
     if(pointers.size===0){panStart=null;tapStart=null;draggingPreview=false;pinchUsed=false;}
     else if(pointers.size===1){
@@ -2425,9 +2508,11 @@ function initBoardPointer(){
   });
   /* トレイのシードをドラッグして仮置き（ゴーストはtransform直書き） */
   const tray=$('currentSeed');
+  /* ゴースト中心は指の62px上。吸着判定も同じ点で行い、見た目と判定を一致させる */
+  const TRAY_LIFT=62;
   const ghostTo=(x,y)=>{
     $('dragGhost').style.transform=
-      `translate3d(${x}px,${y}px,0) translate(-50%,-78%)`;
+      `translate3d(${x}px,${y-TRAY_LIFT}px,0) translate(-50%,-50%)`;
   };
   tray.addEventListener('pointerdown',e=>{
     if(!isMyTurnToPlace()||!game.current)return;
@@ -2436,6 +2521,7 @@ function initBoardPointer(){
     flushPendingMove();
     trayDrag={id:e.pointerId,x:e.clientX,y:e.clientY};trayMoved=false;
     const ghost=$('dragGhost');ghost.innerHTML='';
+    ghost.style.width='88px';ghost.style.height='88px';ghost.style.opacity='0.95';
     ghost.appendChild(seedPreviewSVG(game.current.pattern,previewRot,game.current.risk,88));
     ghost.classList.remove('hidden');
     ghostTo(e.clientX,e.clientY);
@@ -2443,20 +2529,25 @@ function initBoardPointer(){
   });
   window.addEventListener('pointermove',e=>{
     if(!trayDrag||e.pointerId!==trayDrag.id)return;
-    if(Math.hypot(e.clientX-trayDrag.x,e.clientY-trayDrag.y)>8)trayMoved=true;
-    const cx=e.clientX,cy=e.clientY;
-    queueMove(()=>{
-      ghostTo(cx,cy);
-      const bp=screenToBoard(cx,cy-40);
-      dragSelect(nearestCandidate(bp.x,bp.y,2.4)); /* 置ける場所へ吸着 */
-    });
+    if(Math.hypot(e.clientX-trayDrag.x,e.clientY-trayDrag.y)>5)trayMoved=true;
+    ghostTo(e.clientX,e.clientY); /* ゴーストは指に即追従 */
+    if(trayMoved){ /* 回転タップのつもりの微小ずれで仮置きを動かさない */
+      const bp=screenToBoard(e.clientX,e.clientY-TRAY_LIFT);
+      dragSelect(nearestCandidate(bp.x,bp.y,2.4));
+    }
     e.preventDefault();
   },{passive:false});
   const trayUp=e=>{
     if(!trayDrag||e.pointerId!==trayDrag.id)return;
-    if(e.type==='pointercancel')cancelPendingMove();else flushPendingMove();
+    const cancelled=e.type==='pointercancel';
+    if(cancelled)cancelPendingMove();else flushPendingMove();
     const moved=trayMoved;
+    if(!cancelled&&moved){
+      const bp=screenToBoard(e.clientX,e.clientY-TRAY_LIFT);
+      dragSelect(nearestCandidate(bp.x,bp.y,2.4)); /* 離した位置で最終判定 */
+    }
     trayDrag=null;trayMoved=false;$('dragGhost').classList.add('hidden');
+    if(cancelled)return;
     if(!moved)rotatePreview(); /* トレイのシードをタップ＝回転 */
     else if(selected)SE.select();
   };
@@ -2482,6 +2573,13 @@ function showBanner(text,ms){
 function hideBanner(){
   clearTimeout(bannerTimer);bannerUntil=0;
   $('banner').classList.add('hidden');
+}
+/* 先手決めの結果を数で見せる: 各自振って自分の花が多い方が先手 */
+function firstRollBanner(){
+  if(!game||game.firstPlayer===null)return '';
+  const a=game.players[0],b=game.players[1];
+  return a.name+' '+game.firstCounts[0]+'こ・'+b.name+' '+game.firstCounts[1]+
+    'こ → '+game.players[game.firstPlayer].name+'先手！';
 }
 function renderBanner(){
   if(Date.now()>=bannerUntil)$('banner').classList.add('hidden');
@@ -2520,20 +2618,22 @@ function renderAll(){
       who.textContent=(mode==='local'?colorName(game.players[i].color):game.players[i].name);
       who.style.color=game.players[i].color==='red'?'var(--red-deep)':'var(--purple-deep)';
       const cnt=document.createElement('div');cnt.className='cnt';
-      cnt.textContent=game.firstCounts[i];
+      cnt.textContent=game.firstCounts[i]+'こ';
       cnt.style.color=who.style.color;
       d.appendChild(who);
       d.appendChild(seedPreviewSVG(L.FACES[game.firstRolls[i]],0,false,64));
       d.appendChild(cnt);fr.appendChild(d);
     }
-    $('diceLabel').textContent='先手決め';
+    $('diceLabel').textContent='自分の花';
   }else{
     fr.classList.add('hidden');cur.classList.remove('hidden');
     if(!rollingAnim){
       cur.innerHTML='';
       if(game&&game.current){
         cur.appendChild(seedPreviewSVG(game.current.pattern,previewRot,game.current.risk,84));
-        $('diceLabel').textContent=game.current.risk?'⚠️ リスクシード':'いまのシード';
+        $('diceLabel').textContent=game.current.risk?'⚠️ リスクシード'
+          :game.openingStage===0?'先手の出た目'
+          :game.openingStage===1?'後手の出た目':'いまのシード';
       }else{
         const back=seedPreviewSVG(['red','purple','purple','red'],0,false,84);
         back.style.opacity='0.35';cur.appendChild(back);
@@ -2574,10 +2674,12 @@ function renderAll(){
   /* hint: 自分が操作する時だけ、短く大きく。相手の番はチップで示す */
   let hint='';
   if(game&&!busy){
-    if(game.phase==='firstRoll')hint='多い方が先手';
+    if(game.phase==='firstRoll')
+      hint=game.firstRolls[0]===null?'2人とも振る':'同じ！もう一度';
     else if(game.phase==='roll'&&myTurn)hint='🎲 振ろう';
     else if(game.phase==='place'&&myPlace)
-      hint=selected?'回して置く！':'破線タップ';
+      hint=game.openingStage===1?'後手も出た目で置く'
+        :selected?'回して置く！':'破線タップ';
   }
   $('hint').innerHTML=hint;
 }
@@ -2608,7 +2710,7 @@ function animateDiceVisual(risk,done){
     cur.classList.remove('rolling');
     rollingAnim=false;busy=false;
     if(done)done();else renderAll();
-  },680);
+  },500);
 }
 
 /* ---------- 対局フロー ---------- */
@@ -2642,9 +2744,9 @@ function doRollFirst(){
     if(!res.ok){renderAll();return;}
     selected=null;previewRot=0;
     renderAll();
-    if(res.tie){showBanner('同数！もう一度',1600);SE.turn();}
+    if(res.tie){showBanner('同じ '+game.firstCounts[0]+'こ！もう一度',1800);SE.turn();}
     else{
-      showBanner(game.players[res.first].name+' が先手！',1800);SE.turn();
+      showBanner(firstRollBanner(),2200);SE.turn();
       if(isMyTurnToPlace())selected={fx:0,fy:0};
       renderAll();maybeCpu();
     }
@@ -2688,7 +2790,6 @@ function applyPlace(fx,fy,rot){
   if(!res.ok){SE.invalid();toast('そこには置けないよ');renderAll();return false;}
   justPlaced=true;selected=null;previewRot=0;
   SE.place(L.countColor(pat,game.players[placer].color));
-  renderAll();
   maybeFitAfterPlace(fx,fy);
   setTimeout(()=>{justPlaced=false;if(game&&game.phase!=='over')renderBoard();},380);
   afterStateChange('place');
@@ -2725,9 +2826,9 @@ function maybeCpu(){
       setTimeout(()=>{
         if(seq!==gameSeq)return;
         busy=false;applyPlace(mv.fx,mv.fy,mv.rot);
-      },520);
+      },340);
     }
-  },620);
+  },280);
 }
 let resultTimer=null,overSeq=-1,resultShownAt=0;
 function onGameOver(){
@@ -2863,9 +2964,12 @@ function flowerRowSVG(colors,invalid){
   const n=colors.length;
   svg.setAttribute('viewBox',`0 0 ${n} 1.15`);
   svg.setAttribute('width',Math.min(340,n*42));svg.setAttribute('height',52);
-  colors.forEach((c,i)=>flowerSVG(svg,i+0.5,0.5,0.44,c));
-  const line=el('line',{x1:0.5,y1:0.5,x2:n-0.5,y2:0.5,
-    stroke:invalid?'#b0a090':'#ffc91f','stroke-width':0.16,'stroke-linecap':'round',opacity:0.9},svg);
+  /* 線ではなく花そのものを大きく満開に（8つは小さく灰色寄りで無効を示す） */
+  colors.forEach((c,i)=>{
+    if(!invalid)el('circle',{cx:i+0.5,cy:0.5,r:0.52,fill:'rgba(255,251,230,.9)'},svg);
+    const f=flowerSVG(svg,i+0.5,0.5,invalid?0.36:0.5,c);
+    if(invalid)f.setAttribute('opacity','0.55');
+  });
   if(invalid){
     const t=el('text',{x:n/2,y:1.12,'text-anchor':'middle','font-size':0.42,'font-weight':'900',fill:'#b92a1d'},svg);
     t.textContent='✕ 8つは無効';
@@ -3275,6 +3379,9 @@ function animateForEvent(event){
       if(event==='risk'&&game&&game.current)
         SE.riskResult(game.current.pattern[0]===game.players[game.turn].color);
       renderAll();
+      if(event==='first')showBanner(firstRollBanner(),2200);
+      else if(event==='firstTie')
+        showBanner('同じ '+game.firstCounts[0]+'こ！もう一度',1800);
     });
   }
 }
@@ -3345,8 +3452,8 @@ function onNetMessage(net,msg){
     if(msg.event==='place')setTimeout(()=>{justPlaced=false;if(game&&game.phase!=='over')renderBoard();},380);
     animateForEvent(msg.event);
     if(game.phase==='over')onGameOver();
-    else if(msg.event==='first')showBanner(game.players[game.firstPlayer].name+' が先手！',1800);
-    else if(msg.event==='firstTie')showBanner('同数！もう一度',1600);
+    else if(msg.event==='first')showBanner(firstRollBanner(),2200);
+    else if(msg.event==='firstTie')showBanner('同じ '+game.firstCounts[0]+'こ！もう一度',1800);
     updateRematchButton();
   }else if(msg.kind==='rematchState'){
     net.rematch=msg.rematch||net.rematch;updateRematchButton();
@@ -3430,15 +3537,29 @@ function init(){
   }
   $('startScreen').addEventListener('click',()=>enterStart(false));
   $('ruleBtn').onclick=e=>{e.stopPropagation();enterStart(true);};
-  $('rollBtn').onclick=()=>{
+  /* ボタンは離すのを待たず、触れた瞬間に反応させる（click待ちの遅れをなくす）。
+     キーボード等のclickだけの操作も拾い、二重発火は時刻で防ぐ */
+  const bindPress=(id,fn)=>{
+    const b=$(id);let suppressClick=false;
+    b.addEventListener('pointerdown',()=>{
+      if(b.disabled)return;
+      suppressClick=true;fn();
+    });
+    b.addEventListener('pointercancel',()=>{suppressClick=false;});
+    b.onclick=()=>{
+      if(suppressClick){suppressClick=false;return;}
+      fn();
+    };
+  };
+  bindPress('rollBtn',()=>{
     SE.ui();
     if(game&&game.phase==='firstRoll')doRollFirst();else doRoll(false);
-  };
-  $('riskBtn').onclick=()=>doRoll(true);
-  $('rotateBtn').onclick=()=>rotatePreview();
-  $('placeBtn').onclick=()=>confirmPlace();
-  $('skipBtn').onclick=()=>doSkip();
-  $('fitBtn').onclick=()=>{SE.ui();view.autoFit=true;fitView(true);};
+  });
+  bindPress('riskBtn',()=>doRoll(true));
+  bindPress('rotateBtn',()=>rotatePreview());
+  bindPress('placeBtn',()=>confirmPlace());
+  bindPress('skipBtn',()=>doSkip());
+  bindPress('fitBtn',()=>{SE.ui();view.autoFit=true;fitView(true);});
   $('menuBtn').onclick=()=>{SE.ui();goMenu();};
   $('bgmBtn').onclick=()=>{
     prefs.bgm=!prefs.bgm;storageSet('field7-bgm',prefs.bgm?'1':'0');
