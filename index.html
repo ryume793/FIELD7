@@ -85,7 +85,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
    JSがSVG transform属性を毎フレーム書き換えてベクターのまま再描画する。
    filter/drop-shadow/グループopacityも付けない（ラスタライズ・輪郭崩れ防止） */
 .win-bloom{pointer-events:none}
-.win-pop-ring{fill:none;stroke:#fff3b0;stroke-width:.07;pointer-events:none}
+.win-pop-ring{fill:none;stroke:#ffcf4d;stroke-width:.07;pointer-events:none}
 .place-pop{transform-box:fill-box;transform-origin:center;animation:placepop .32s ease}
 @keyframes placepop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 /* tray */
@@ -2088,9 +2088,9 @@ function el(name,attrs,parent){
 /* 花は全てベクター（円の二層シルエット）。
    花びら円ごとに縁線を引くと重なり部分に弧が残り、満開拡大で網目状に汚くなるため、
    縁色の大きな円を下に、花びら色の円を上に重ねて外周だけに均一な縁を残す。
-   opts.keyline: 満開用にクリームのキーラインを敷き、隣と重なっても輪郭を分離 */
-function flowerSVG(parent,cx,cy,r,color,opts){
-  opts=opts||{};
+   満開でも白・クリームの下敷き（キーライン/後光）は敷かない。切り抜きの白残りに
+   見えるため。隣と重なっても花自身の濃い縁層が輪郭を分離する */
+function flowerSVG(parent,cx,cy,r,color){
   const pal=paletteOf(color);
   const g=el('g',{class:'flower'},parent);
   const petalAt=(dist,rad,fill)=>{
@@ -2099,7 +2099,6 @@ function flowerSVG(parent,cx,cy,r,color,opts){
       el('circle',{cx:cx+Math.cos(a)*r*dist,cy:cy+Math.sin(a)*r*dist,r:r*rad,fill},g);
     }
   };
-  if(opts.keyline)petalAt(0.50,0.585,'#fff8ec');
   petalAt(0.50,0.54,pal.edge);
   petalAt(0.50,0.475,pal.petal);
   /* 花びらの境目（谷方向の短線。中心の下に隠れる） */
@@ -2257,7 +2256,6 @@ function animateBloom(nodes){
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const place=(n,scale,rot)=>{
     const tr=`translate(${n.x} ${n.y}) scale(${scale*(n.size||1)}) rotate(${rot})`;
-    n.halo.setAttribute('transform',tr);
     n.flower.setAttribute('transform',tr);
   };
   if(reduced||bloomDoneKey===key){
@@ -2324,8 +2322,9 @@ function renderBoard(){
       pg.setAttribute('class','seed-tile preview-seed');pg.setAttribute('opacity','0.75');
     }
     /* ぐ〜っポン！！ 線の代わりに7つの花を大きく膨らませて満開にする。
-       後光・リングを全セル分先に描き、その後で花を描く2パス
-       （次のセルの後光が前の花の輪郭を洗わないため） */
+       白・クリームの後光は敷かない（切り抜きの白残りに見えるため）。
+       リングを全セル分先に描き、その後で花を描く2パス
+       （次のセルのリングが前の花の輪郭を洗わないため） */
     if(game.phase==='over'&&game.winLines.length){
       const cells=[];const seen=new Set();
       for(const line of game.winLines)
@@ -2344,12 +2343,11 @@ function renderBoard(){
       });
       const nodes=cells.map(c=>{
         const ring=el('circle',{cx:0,cy:0,r:0.82,class:'win-pop-ring'},g);
-        const halo=el('circle',{cx:0,cy:0,r:0.76,fill:'rgba(255,248,236,.92)',class:'win-bloom'},g);
-        return {...c,ring,halo,flower:null};
+        return {...c,ring,flower:null};
       });
       nodes.forEach(n=>{
         const fg=el('g',{class:'win-bloom'},g);
-        flowerSVG(fg,0,0,0.70,displayIdOfToken(n.color),{keyline:true});
+        flowerSVG(fg,0,0,0.70,displayIdOfToken(n.color));
         n.flower=fg;
       });
       animateBloom(nodes);
@@ -2985,7 +2983,6 @@ function onGameOver(){
       return sx<30||sy<30||sx>boardSize.w-30||sy>boardSize.h-30;
     });
     if(view.autoFit||off)fitView(true);
-    showBanner('ぐ〜っポン！！',1650);
     SE.seven();
     $('hint').textContent='タップで結果';
   }else if(view.autoFit)fitView(true);
