@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>FIELD7 ― 花を7つそろえるゲーム</title>
-<meta name="description" content="シードを振って置き、赤か紫の花を縦・横・斜めにちょうど7つそろえたら勝ち。CPU・ふたり・オンライン対戦。">
+<meta name="description" content="シードを振って置き、好きな色の花を縦・横・斜めにちょうど7つそろえたら勝ち。CPU・ふたり・オンライン対戦。">
 <link rel="icon" href="favicon.ico?v=c2-20261217" sizes="any">
 <link rel="icon" href="icon-192.png?v=c2-20261217" sizes="192x192" type="image/png">
 <link rel="icon" href="icon-512.png?v=c2-20261217" sizes="512x512" type="image/png">
@@ -52,10 +52,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
 #chips{display:flex;gap:8px;flex:none;min-width:0}
 .chip{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:rgba(255,253,247,.92);border:3px solid transparent;
   border-radius:999px;padding:5px 14px;font-size:19px;font-weight:800;min-height:42px;transition:border-color .2s,transform .2s}
-.chip.red{background:var(--red-soft)} .chip.purple{background:var(--purple-soft)}
 .chip .dot{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
-.chip.red .dot{background:var(--red)} .chip.purple .dot{background:var(--purple)}
-.chip.red.turn{border-color:var(--red)} .chip.purple.turn{border-color:var(--purple)}
 .chip.turn{transform:scale(1.02)}
 .chip-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip .turn-mark{flex:none;font-size:16px;color:var(--accent-deep);white-space:nowrap}
@@ -66,7 +63,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
     repeating-linear-gradient(91deg, rgba(60,35,10,.13) 0 2px, transparent 2px 90px),
     linear-gradient(180deg,#9c6a38,#8a5a2c 55%,#7a4e24);
   box-shadow:inset 0 0 0 4px #6e451e, inset 0 0 60px rgba(50,28,5,.45), var(--shadow)}
-#board{width:100%;height:100%;display:block;touch-action:none}
+#board{width:100%;height:100%;display:block;touch-action:none;shape-rendering:geometricPrecision}
 /* バナーは一時表示だけ（常時の番表示はチップが担う） */
 #banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(255,248,236,.95);
   font-size:23px;font-weight:900;padding:7px 20px;border-radius:999px;box-shadow:var(--shadow);white-space:nowrap;
@@ -83,17 +80,12 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
 .preview-seed{opacity:.92;cursor:grab}
 .preview-frame{fill:none;stroke:var(--accent);stroke-width:.1;stroke-dasharray:.3 .16;animation:dashmove 1s linear infinite}
 @keyframes dashmove{to{stroke-dashoffset:-.46}}
-/* ぐ〜っポン！！ 線は引かず、7つの花そのものを大きく膨らませて満開に
-   （transform/opacityだけ・軽い） */
-.win-bloom{transform-box:fill-box;transform-origin:center;
-  animation:bloom .62s cubic-bezier(.2,1.45,.35,1) both}
-@keyframes bloom{0%{transform:scale(.12) rotate(-14deg)}
-  52%{transform:scale(1.38) rotate(5deg)}
-  76%{transform:scale(.96) rotate(-2deg)}
-  100%{transform:scale(1.14) rotate(0deg)}}
-.win-pop-ring{fill:none;stroke:#fff3b0;stroke-width:.1;transform-box:fill-box;transform-origin:center;
-  animation:popring .55s ease-out both}
-@keyframes popring{0%{transform:scale(.3);opacity:.95}100%{transform:scale(1.7);opacity:0}}
+/* ぐ〜っポン！！ 線は引かず、7つの花そのものを大きく膨らませて満開に。
+   CSS transform拡大はiPhoneで開始サイズの画像として拡大され輪郭がぼやけるため、
+   JSがSVG transform属性を毎フレーム書き換えてベクターのまま再描画する。
+   filter/drop-shadow/グループopacityも付けない（ラスタライズ・輪郭崩れ防止） */
+.win-bloom{pointer-events:none}
+.win-pop-ring{fill:none;stroke:#fff3b0;stroke-width:.07;pointer-events:none}
 .place-pop{transform-box:fill-box;transform-origin:center;animation:placepop .32s ease}
 @keyframes placepop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 /* tray */
@@ -141,12 +133,18 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
   box-shadow:inset 0 0 0 3px #e6d9c4;line-height:1.3}
 .seg button.sel{background:var(--teal);color:#fff;box-shadow:none}
 .seg button small{display:block;font-size:12px;font-weight:700;opacity:.85}
-.color-pick{display:flex;gap:10px;justify-content:center}
-.color-pick button{width:104px;padding:10px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 3px #e6d9c4;
-  font-size:19px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px}
-.color-pick button svg{width:52px;height:52px}
-.color-pick button.sel-red{box-shadow:inset 0 0 0 4px var(--red);background:var(--red-soft)}
-.color-pick button.sel-purple{box-shadow:inset 0 0 0 4px var(--purple);background:var(--purple-soft)}
+.pair-pick{display:flex;align-items:stretch;justify-content:center;gap:8px}
+.pair-pick button{flex:1;max-width:150px;padding:8px 4px 6px;border-radius:20px;background:#fff;
+  box-shadow:inset 0 0 0 3px #e6d9c4;font-size:17px;font-weight:900;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.25}
+.pair-pick button svg{width:58px;height:58px}
+.pair-pick button.editing{box-shadow:inset 0 0 0 4px var(--gold-deep),0 3px 0 rgba(0,0,0,.15)}
+.pair-vs{align-self:center;font-size:20px;font-weight:900;color:var(--muted)}
+.color-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.color-grid button{padding:7px 2px 5px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 3px #e6d9c4;
+  font-size:17px;font-weight:900;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.25}
+.color-grid button svg{width:46px;height:46px}
+.color-note{font-size:13px;font-weight:700;color:var(--muted);margin-top:7px;line-height:1.5}
 .toggle-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:11px 14px;margin-top:8px;text-align:left}
 .toggle-row .t-label{flex:1;min-width:0;font-size:17px;font-weight:800;line-height:1.4}
 .toggle-row .t-label small{display:block;font-size:13px;color:var(--muted);font-weight:700}
@@ -282,8 +280,8 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
     <button class="icon-btn" id="menuBtn" aria-label="モードへ">☰</button>
   </header>
   <div id="chips">
-    <div class="chip red" id="chip0"><span class="dot"></span><span class="chip-name">あか</span><span class="turn-mark"></span></div>
-    <div class="chip purple" id="chip1"><span class="dot"></span><span class="chip-name">むらさき</span><span class="turn-mark"></span></div>
+    <div class="chip" id="chip0"><span class="dot"></span><span class="chip-name">あか</span><span class="turn-mark"></span></div>
+    <div class="chip" id="chip1"><span class="dot"></span><span class="chip-name">むらさき</span><span class="turn-mark"></span></div>
   </div>
   <div id="boardWrap">
     <svg id="board" aria-label="盤面"></svg>
@@ -302,7 +300,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
     </div>
     <div class="tray-btns">
       <button id="rotateBtn" class="hidden" aria-label="回す">↻</button>
-      <button id="riskBtn" class="hidden">⚠️ リスク<small>全赤か全紫 50%</small></button>
+      <button id="riskBtn" class="hidden">⚠️ リスク<small>どっちか 50%</small></button>
       <button id="rollBtn" class="big-btn">🎲 振る</button>
       <button id="placeBtn" class="big-btn hidden">置く！</button>
       <button id="skipBtn" class="big-btn hidden">パス</button>
@@ -339,14 +337,24 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
         <button data-level="hard">むつかしい</button>
       </div>
     </div>
-    <h2 id="colorTitle">自分の色</h2>
-    <div class="color-pick" id="colorPick">
+    <h2>はなの色 🌸</h2>
+    <div class="pair-pick" id="pairPick">
+      <button data-side="0" id="pairBtn0"><span id="pairFlower0"></span><span id="pairLabel0">あなた</span></button>
+      <span class="pair-vs">×</span>
+      <button data-side="1" id="pairBtn1"><span id="pairFlower1"></span><span id="pairLabel1">CPU</span></button>
+    </div>
+    <div class="color-grid" id="colorGrid">
       <button data-color="red"><span class="flower-slot" data-flower="red"></span>あか</button>
       <button data-color="purple"><span class="flower-slot" data-flower="purple"></span>むらさき</button>
+      <button data-color="blue"><span class="flower-slot" data-flower="blue"></span>あお</button>
+      <button data-color="yellow"><span class="flower-slot" data-flower="yellow"></span>きいろ</button>
+      <button data-color="sky"><span class="flower-slot" data-flower="sky"></span>みずいろ</button>
+      <button data-color="pink"><span class="flower-slot" data-flower="pink"></span>ピンク</button>
     </div>
+    <div class="color-note" id="colorNote"></div>
     <h2>ルール設定</h2>
     <div class="toggle-row">
-      <div class="t-label">⚠️ リスクシード<small>1回だけ早い者勝ち。全赤か全紫（50%）<br>引き分けなら使った人の負け</small></div>
+      <div class="t-label">⚠️ リスクシード<small>1回だけ早い者勝ち。どっちかの色で全花（50%）<br>引き分けなら使った人の負け</small></div>
       <button class="switch on" id="riskToggle" aria-label="リスク有無"></button>
     </div>
     <div class="toggle-row">
@@ -1973,10 +1981,29 @@ function cleanName(v){return String(v||'').replace(/[<>&"']/g,'').trim().slice(0
 function escHtml(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
 /* ---------- 設定・状態 ---------- */
+/* 花色6種（グラフィック担当パレット）。
+   判定ロジックの内部トークンは従来どおり 'red'/'purple' の2値で、
+   表示色だけをプレイヤーごとに割り当てる（勝敗・CPU・オンライン判定は不変） */
+const FLOWER_COLORS={
+  red:   {name:'あか',    petal:'#e8402f',edge:'#a92318',center:'#ffd94d',centerEdge:'#d98a00',cell:'#d93a22',soft:'#ffd9d2',mark:'#ffd94d',shape:'dot'},
+  purple:{name:'むらさき',petal:'#7b3fb5',edge:'#4e2478',center:'#ffd94d',centerEdge:'#d98a00',cell:'#6530a0',soft:'#e7d8f7',mark:'#f4ecff',shape:'diamond'},
+  blue:  {name:'あお',    petal:'#2b6fd6',edge:'#174a8a',center:'#ffe066',centerEdge:'#d98a00',cell:'#1f5fb4',soft:'#d6e9ff',mark:'#ffffff',shape:'star'},
+  yellow:{name:'きいろ',  petal:'#ffc91f',edge:'#b96f00',center:'#8a4b0f',centerEdge:'#6e3808',cell:'#f5b81d',soft:'#fff0b8',mark:'#7a3e0a',shape:'dot'},
+  sky:   {name:'みずいろ',petal:'#2fb9d8',edge:'#0f6e8c',center:'#fff8ec',centerEdge:'#0f6e8c',cell:'#1e9bc4',soft:'#d8f4ff',mark:'#ffffff',shape:'ring'},
+  pink:  {name:'ピンク',  petal:'#f56fa5',edge:'#b92f68',center:'#fff0a6',centerEdge:'#d98a00',cell:'#e7548f',soft:'#ffdcea',mark:'#fff8ec',shape:'heart'},
+};
+const FLOWER_IDS=Object.keys(FLOWER_COLORS);
+function validColorId(id){return FLOWER_IDS.includes(id)}
+function validColorPair(a){
+  return Array.isArray(a)&&a.length===2&&validColorId(a[0])&&validColorId(a[1])&&a[0]!==a[1];
+}
+const legacyColor=storageGet('field7-color');
 const prefs={
   mode:storageGet('field7-mode')||'cpu',
   level:storageGet('field7-level')||'normal',
-  color:storageGet('field7-color')||'red',
+  myColor:validColorId(storageGet('field7-myColor'))?storageGet('field7-myColor')
+    :(validColorId(legacyColor)?legacyColor:'red'),
+  oppColor:validColorId(storageGet('field7-oppColor'))?storageGet('field7-oppColor'):'purple',
   risk:storageGet('field7-risk')!=='0',
   riskNoSeven:storageGet('field7-riskNoSeven')==='1',
   variant:storageGet('field7-variant')==='1',
@@ -1984,6 +2011,17 @@ const prefs={
   se:storageGet('field7-se')!=='0',
   name:storageGet('field7-name')||'',
 };
+if(prefs.myColor===prefs.oppColor)
+  prefs.oppColor=prefs.myColor==='purple'?'red':'purple';
+/* 表示色（プレイヤー番号順）。オンラインでは部屋作成者の組み合わせを共有する */
+let displayColors=[prefs.myColor,prefs.oppColor];
+/* 表示色ID（red/purple/blue/yellow/sky/pink）と内部トークン（red/purple）は
+   名前が重なるため、解釈する関数を分ける（二重解釈でプレビューが化けないように） */
+function paletteOf(id){return FLOWER_COLORS[id]||FLOWER_COLORS.red}
+function paletteOfToken(token){
+  return FLOWER_COLORS[displayColors[token==='red'?0:1]];
+}
+function displayIdOfToken(token){return displayColors[token==='red'?0:1]}
 let game=null;               // L.createGame の状態
 let mode='cpu';              // cpu | local | online
 let myIndex=0;               // cpu/online での自分のプレイヤー番号
@@ -2047,21 +2085,60 @@ function el(name,attrs,parent){
   if(parent)parent.appendChild(e);
   return e;
 }
-function flowerSVG(parent,cx,cy,r,color){
-  const g=el('g',{},parent);
-  const petal=color==='red'?'#e8402f':'#7b3fb5';
-  const petalEdge=color==='red'?'#b92a1d':'#572a86';
+/* 花は全てベクター（円の二層シルエット）。
+   花びら円ごとに縁線を引くと重なり部分に弧が残り、満開拡大で網目状に汚くなるため、
+   縁色の大きな円を下に、花びら色の円を上に重ねて外周だけに均一な縁を残す。
+   opts.keyline: 満開用にクリームのキーラインを敷き、隣と重なっても輪郭を分離 */
+function flowerSVG(parent,cx,cy,r,color,opts){
+  opts=opts||{};
+  const pal=paletteOf(color);
+  const g=el('g',{class:'flower'},parent);
+  const petalAt=(dist,rad,fill)=>{
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3-Math.PI/2;
+      el('circle',{cx:cx+Math.cos(a)*r*dist,cy:cy+Math.sin(a)*r*dist,r:r*rad,fill},g);
+    }
+  };
+  if(opts.keyline)petalAt(0.50,0.585,'#fff8ec');
+  petalAt(0.50,0.54,pal.edge);
+  petalAt(0.50,0.475,pal.petal);
+  /* 花びらの境目（谷方向の短線。中心の下に隠れる） */
   for(let i=0;i<6;i++){
-    const a=i*Math.PI/3-Math.PI/2;
-    el('circle',{cx:cx+Math.cos(a)*r*0.52,cy:cy+Math.sin(a)*r*0.52,r:r*0.52,
-      fill:petal,stroke:petalEdge,'stroke-width':r*0.07},g);
+    const a=i*Math.PI/3-Math.PI/2+Math.PI/6;
+    el('line',{x1:cx+Math.cos(a)*r*0.30,y1:cy+Math.sin(a)*r*0.30,
+      x2:cx+Math.cos(a)*r*0.78,y2:cy+Math.sin(a)*r*0.78,
+      stroke:pal.edge,'stroke-width':r*0.04,'stroke-linecap':'round',opacity:0.22},g);
   }
-  el('circle',{cx,cy,r:r*0.34,fill:'#ffd94d',stroke:'#e09a00','stroke-width':r*0.06},g);
-  el('circle',{cx:cx-r*0.1,cy:cy-r*0.1,r:r*0.09,fill:'#fff3b0'},g);
+  el('circle',{cx,cy,r:r*0.33,fill:pal.center,stroke:pal.centerEdge,'stroke-width':r*0.045},g);
+  el('circle',{cx:cx-r*0.10,cy:cy-r*0.10,r:r*0.085,
+    fill:color==='yellow'?'#ffd94d':'#ffffff',opacity:0.75},g);
   return g;
 }
+/* シード内マーカー（色ごとに形も変えて判別。大きさは全色0.30単位に統一） */
+function markSVG(parent,cx,cy,pal){
+  const u=0.15;
+  if(pal.shape==='diamond'){
+    el('path',{d:`M${cx} ${cy-u} L${cx+u} ${cy} L${cx} ${cy+u} L${cx-u} ${cy} Z`,
+      fill:pal.mark,stroke:pal.edge,'stroke-width':0.025,'stroke-linejoin':'round'},parent);
+  }else if(pal.shape==='star'){
+    let d='';
+    for(let i=0;i<10;i++){
+      const a=-Math.PI/2+i*Math.PI/5,rr=i%2?u*0.45:u;
+      d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(3)+' '+(cy+Math.sin(a)*rr).toFixed(3);
+    }
+    el('path',{d:d+'Z',fill:pal.mark,stroke:pal.edge,'stroke-width':0.025,'stroke-linejoin':'round'},parent);
+  }else if(pal.shape==='ring'){
+    el('circle',{cx,cy,r:u*0.78,fill:'none',stroke:pal.mark,'stroke-width':0.07},parent);
+  }else if(pal.shape==='heart'){
+    el('path',{d:`M${cx} ${cy+u*0.85} C${cx-u*1.25} ${cy} ${cx-u*0.72} ${cy-u} ${cx} ${cy-u*0.38} `+
+      `C${cx+u*0.72} ${cy-u} ${cx+u*1.25} ${cy} ${cx} ${cy+u*0.85} Z`,
+      fill:pal.mark,stroke:pal.edge,'stroke-width':0.025,'stroke-linejoin':'round'},parent);
+  }else{
+    el('circle',{cx,cy,r:u,fill:pal.mark,stroke:pal.edge,'stroke-width':0.025},parent);
+  }
+}
 /* シード1個を描く（原点=左上、1花=1単位、2x2）
-   デザインA「木の花畑」: 木枠＋色マス（橙=黄ドット／紫=白ダイヤ）で読みやすく */
+   デザインA「木の花畑」: 木枠＋色マス＋色ごとのマーカー形で読みやすく */
 function seedSVG(parent,fx,fy,pattern,rot,opts){
   opts=opts||{};
   const g=el('g',{class:'seed-tile'+(opts.last?' last':''),
@@ -2075,15 +2152,10 @@ function seedSVG(parent,fx,fy,pattern,rot,opts){
   const pos=[[0,0],[1,0],[0,1],[1,1]];
   pat.forEach((c,i)=>{
     const [cx,cy]=pos[i];
+    const pal=paletteOfToken(c);
     el('rect',{x:cx+0.07,y:cy+0.07,width:0.86,height:0.86,rx:0.13,
-      fill:c==='red'?'#e8481f':'#6d34a8',
-      stroke:c==='red'?'#b92a1d':'#4c2278','stroke-width':0.035},inner);
-    if(c==='red'){
-      el('circle',{cx:cx+0.5,cy:cy+0.5,r:0.13,fill:'#ffd94d',stroke:'#e09a00','stroke-width':0.03},inner);
-    }else{
-      el('path',{d:`M${cx+0.5} ${cy+0.30} L${cx+0.70} ${cy+0.5} L${cx+0.5} ${cy+0.70} L${cx+0.30} ${cy+0.5} Z`,
-        fill:'#f4ecff'},inner);
-    }
+      fill:pal.cell,stroke:pal.edge,'stroke-width':0.035},inner);
+    markSVG(inner,cx+0.5,cy+0.5,pal);
   });
   if(opts.risk){
     const t=el('text',{x:1,y:0.30,'text-anchor':'middle','font-size':0.30},inner);
@@ -2165,6 +2237,57 @@ function isMyTurn(){
   if(mode==='cpu')return game.turn===myIndex||game.phase==='firstRoll';
   return NET&&(game.turn===NET.myIndex||game.phase==='firstRoll');
 }
+/* 満開アニメーション: SVG transform属性を毎フレーム更新しベクターのまま再描画。
+   CSS transform拡大だと開始サイズでラスタライズされ輪郭がぼやけるため使わない */
+let bloomToken=0,bloomDoneKey=null,bloomAnimKey=null,bloomAnimT0=0;
+function bloomScaleAt(t){ /* t:0..1（0.62秒） */
+  const keys=[[0,0.12,-14],[0.52,1.30,5],[0.76,0.97,-2],[1,1.12,0]];
+  for(let i=1;i<keys.length;i++){
+    if(t<=keys[i][0]){
+      const [t0,s0,r0]=keys[i-1],[t1,s1,r1]=keys[i];
+      const k=(t-t0)/(t1-t0),e=1-Math.pow(1-k,2);
+      return [s0+(s1-s0)*e,r0+(r1-r0)*e];
+    }
+  }
+  return [1.12,0];
+}
+function animateBloom(nodes){
+  const key=gameSeq+'/'+(game?game.placed.length:0);
+  const token=++bloomToken;
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const place=(n,scale,rot)=>{
+    const tr=`translate(${n.x} ${n.y}) scale(${scale*(n.size||1)}) rotate(${rot})`;
+    n.halo.setAttribute('transform',tr);
+    n.flower.setAttribute('transform',tr);
+  };
+  if(reduced||bloomDoneKey===key){
+    nodes.forEach(n=>{place(n,1.12,0);n.ring.setAttribute('opacity','0');});
+    bloomDoneKey=key;return;
+  }
+  const resume=bloomAnimKey===key;
+  if(!resume){bloomAnimKey=key;bloomAnimT0=performance.now();}
+  nodes.forEach(n=>{place(n,0.12,-14);
+    n.ring.setAttribute('transform',`translate(${n.x} ${n.y}) scale(0.3)`);
+    n.ring.setAttribute('opacity','0.95');});
+  const t0=bloomAnimT0,dur=620;
+  (function step(now){
+    if(token!==bloomToken)return;
+    let alive=false;
+    for(const n of nodes){
+      const el2=now-t0-n.delay*1000;
+      if(el2<0){alive=true;continue;}
+      const t=clamp(el2/dur,0,1);
+      if(t<1)alive=true;
+      const [sc,rot]=bloomScaleAt(t);
+      place(n,sc,rot);
+      const rt=clamp(el2/550,0,1);
+      n.ring.setAttribute('transform',`translate(${n.x} ${n.y}) scale(${0.3+1.4*rt})`);
+      n.ring.setAttribute('opacity',String(0.95*(1-rt)));
+    }
+    if(alive)requestAnimationFrame(step);
+    else{bloomDoneKey=key;bloomAnimKey=null;}
+  })(t0);
+}
 function renderBoard(){
   const svg=$('board');svg.innerHTML='';
   const wrap=$('boardWrap');boardSize={w:wrap.clientWidth,h:wrap.clientHeight};
@@ -2200,25 +2323,36 @@ function renderBoard(){
         {risk:game.current.risk});
       pg.setAttribute('class','seed-tile preview-seed');pg.setAttribute('opacity','0.75');
     }
-    /* ぐ〜っポン！！ 線の代わりに7つの花を大きく膨らませて満開にする */
+    /* ぐ〜っポン！！ 線の代わりに7つの花を大きく膨らませて満開にする。
+       後光・リングを全セル分先に描き、その後で花を描く2パス
+       （次のセルの後光が前の花の輪郭を洗わないため） */
     if(game.phase==='over'&&game.winLines.length){
-      const bloomed=new Set();
-      for(const line of game.winLines){
+      const cells=[];const seen=new Set();
+      for(const line of game.winLines)
         line.cells.forEach((cell,i)=>{
           const bk=cell[0]+','+cell[1]+','+line.color;
-          if(bloomed.has(bk))return; bloomed.add(bk);
-          const delay=(i*0.095).toFixed(3)+'s'; /* seSevenの7音と同期 */
-          const ring=el('circle',{cx:cell[0]+0.5,cy:cell[1]+0.5,r:0.8,class:'win-pop-ring'},g);
-          ring.style.animationDelay=delay;
-          /* 白い後光で盤から浮かせ、花びらが隣と重なる大きさで満開 */
-          const halo=el('circle',{cx:cell[0]+0.5,cy:cell[1]+0.5,r:0.74,
-            fill:'rgba(255,251,230,.88)',class:'win-bloom'},g);
-          halo.style.animationDelay=delay;
-          const bloom=flowerSVG(g,cell[0]+0.5,cell[1]+0.5,0.72,line.color);
-          bloom.setAttribute('class','win-bloom');
-          bloom.style.animationDelay=delay;
+          if(seen.has(bk))return;seen.add(bk);
+          cells.push({x:cell[0]+0.5,y:cell[1]+0.5,color:line.color,delay:i*0.095});
         });
-      }
+      const cellCount={};
+      cells.forEach(c=>{const k=c.x+','+c.y;cellCount[k]=(cellCount[k]||0)+1;});
+      cells.forEach(c=>{
+        if(cellCount[c.x+','+c.y]>1){ /* 両色同時7の交差セルは2輪をずらして両方見せる */
+          const off=c.color==='red'?-0.24:0.24;
+          c.x+=off;c.y+=off;c.size=0.72;
+        }else c.size=1;
+      });
+      const nodes=cells.map(c=>{
+        const ring=el('circle',{cx:0,cy:0,r:0.82,class:'win-pop-ring'},g);
+        const halo=el('circle',{cx:0,cy:0,r:0.76,fill:'rgba(255,248,236,.92)',class:'win-bloom'},g);
+        return {...c,ring,halo,flower:null};
+      });
+      nodes.forEach(n=>{
+        const fg=el('g',{class:'win-bloom'},g);
+        flowerSVG(fg,0,0,0.70,displayIdOfToken(n.color),{keyline:true});
+        n.flower=fg;
+      });
+      animateBloom(nodes);
     }
   }
   applyView();
@@ -2560,7 +2694,7 @@ function initBoardPointer(){
 
 <script>
 /* ---------- 表示 ---------- */
-const colorName=c=>c==='red'?'あか':'むらさき';
+const colorName=c=>paletteOf(c).name;
 /* バナーは一時表示だけ。常時の番はチップ（枠＋●番）で示す */
 let bannerTimer=null,bannerUntil=0;
 function showBanner(text,ms){
@@ -2591,7 +2725,12 @@ function renderAll(){
     const chip=$('chip'+i);
     if(game){
       const p=game.players[i];
-      chip.className='chip '+p.color+(game.phase!=='over'&&game.phase!=='firstRoll'&&game.turn===i?' turn':'');
+      const pal=paletteOfToken(p.color),isTurn=game.phase!=='over'&&game.phase!=='firstRoll'&&game.turn===i;
+      chip.className='chip'+(isTurn?' turn':'');
+      chip.style.background=pal.soft;
+      chip.style.borderColor=isTurn?pal.petal:'transparent';
+      const dot=chip.querySelector('.dot');
+      dot.style.background=pal.petal;dot.style.boxShadow='inset 0 0 0 2px '+pal.edge;
       /* 色はチップの地色＋ドットで示し、名前だけを出す（長い名前は…で省略） */
       chip.querySelector('.chip-name').textContent=p.name;
       chip.title=p.name;
@@ -2615,8 +2754,8 @@ function renderAll(){
     for(let i=0;i<2;i++){
       const d=document.createElement('div');d.className='first-roll';
       const who=document.createElement('div');who.className='who';
-      who.textContent=(mode==='local'?colorName(game.players[i].color):game.players[i].name);
-      who.style.color=game.players[i].color==='red'?'var(--red-deep)':'var(--purple-deep)';
+      who.textContent=(mode==='local'?colorName(displayIdOfToken(game.players[i].color)):game.players[i].name);
+      who.style.color=paletteOfToken(game.players[i].color).edge;
       const cnt=document.createElement('div');cnt.className='cnt';
       cnt.textContent=game.firstCounts[i]+'こ';
       cnt.style.color=who.style.color;
@@ -2659,7 +2798,8 @@ function renderAll(){
       if(game.settings.risk){
         riskBtn.classList.remove('hidden');
         if(game.riskUsedBy===null){
-          riskBtn.innerHTML='⚠️ リスク<small>全赤か全紫 50%</small>';riskBtn.disabled=false;
+          riskBtn.innerHTML='⚠️ リスク<small><span style="color:'+paletteOfToken('red').petal+'">●</span>か'+
+          '<span style="color:'+paletteOfToken('purple').petal+'">●</span> 50%</small>';riskBtn.disabled=false;
         }else{
           riskBtn.innerHTML='⚠️ リスク<small>使用済み</small>';riskBtn.disabled=true;
         }
@@ -2721,11 +2861,12 @@ function currentSettings(){
 function startLocalGame(){
   resetBoardPointers();cancelDiceAnim();
   gameSeq++;resultShown=false;selected=null;previewRot=0;busy=false;hideBanner();
-  const myColor=prefs.color,oppColor=L.otherColor(myColor);
+  displayColors=[prefs.myColor,prefs.oppColor];
   let names;
   if(mode==='cpu')names=['あなた','CPU'];
-  else names=[colorName(myColor),colorName(oppColor)];
-  game=L.createGame({settings:currentSettings(),colors:[myColor,oppColor],names});
+  else names=[colorName(displayColors[0]),colorName(displayColors[1])];
+  /* 内部トークンは red/purple 固定。表示色は displayColors で割り当てる */
+  game=L.createGame({settings:currentSettings(),colors:['red','purple'],names});
   myIndex=0;view.autoFit=true;
   $('menuPanel').classList.add('hidden');$('resultPanel').classList.add('hidden');
   bgmStart('game');SE.start();
@@ -2869,7 +3010,7 @@ function showResultNow(){
       title=game.endReason==='riskDraw'?'引き分け…':'7つそろった！';
       sub=game.endReason==='riskDraw'
         ?'リスクを使った '+escHtml(game.players[game.riskUsedBy].name)+' の負け<br><b>'+escHtml(winnerName)+' の勝ち！</b>'
-        :'<b>'+escHtml(winnerName)+'（'+colorName(game.players[w].color)+'）の勝ち！</b>';
+        :'<b>'+escHtml(winnerName)+'（'+colorName(displayIdOfToken(game.players[w].color))+'）の勝ち！</b>';
       if(iWon)confetti();
     }
     $('resultTitle').textContent=title;
@@ -2884,7 +3025,7 @@ function skipToResult(){
 }
 function confetti(){
   const box=document.createElement('div');box.className='confetti';
-  const colors=['#e8481f','#7b3fb5','#ffc91f','#69b84e','#ff8a3d'];
+  const colors=FLOWER_IDS.map(id=>FLOWER_COLORS[id].petal);
   for(let i=0;i<36;i++){
     const p=document.createElement('i');
     const s=7+Math.random()*9;
@@ -2904,27 +3045,63 @@ function goMenu(){
   $('resultPanel').classList.add('hidden');
   $('onlinePanel').classList.add('hidden');
   $('menuPanel').classList.remove('hidden');
+  displayColors=[prefs.myColor,prefs.oppColor];
   if(entered)bgmStart('select');
   syncMenuUI();renderAll();
 }
 
 /* ---------- メニュー設定 ---------- */
+let colorEditSide=0; /* いま色を選んでいる側 0=自分/1P 1=相手/CPU/2P */
+function pairLabels(){
+  if(prefs.mode==='cpu')return ['あなた','CPU'];
+  if(prefs.mode==='local')return ['1P','2P'];
+  return ['あなた','相手'];
+}
 function syncMenuUI(){
   document.querySelectorAll('#modeSeg button').forEach(b=>
     b.classList.toggle('sel',b.dataset.mode===prefs.mode));
   document.querySelectorAll('#levelSeg button').forEach(b=>
     b.classList.toggle('sel',b.dataset.level===prefs.level));
   $('cpuLevelBox').classList.toggle('hidden',prefs.mode!=='cpu');
-  document.querySelectorAll('#colorPick button').forEach(b=>{
-    b.classList.toggle('sel-red',b.dataset.color==='red'&&prefs.color==='red');
-    b.classList.toggle('sel-purple',b.dataset.color==='purple'&&prefs.color==='purple');
+  const pair=[prefs.myColor,prefs.oppColor],labels=pairLabels();
+  for(let i=0;i<2;i++){
+    const pal=FLOWER_COLORS[pair[i]];
+    $('pairLabel'+i).textContent=labels[i]+'・'+pal.name;
+    const slot=$('pairFlower'+i);slot.innerHTML='';
+    slot.appendChild(flowerIconSVG(pair[i],58));
+    const btn=$('pairBtn'+i);
+    btn.classList.toggle('editing',colorEditSide===i);
+    btn.style.background=pal.soft;
+  }
+  document.querySelectorAll('#colorGrid button').forEach(b=>{
+    const id=b.dataset.color,pal=FLOWER_COLORS[id];
+    const mine=pair[colorEditSide]===id,other=pair[1-colorEditSide]===id;
+    b.style.background=mine?pal.soft:'#fff';
+    b.style.boxShadow=mine?'inset 0 0 0 4px '+pal.petal
+      :other?'inset 0 0 0 3px '+pal.edge:'inset 0 0 0 3px #e6d9c4';
+    b.style.opacity=other?'0.55':'1';
+    b.title=other?'相手の色（選ぶと入れ替わるよ）':pal.name;
   });
-  $('colorTitle').textContent=prefs.mode==='local'?'先に選ぶ色（1P）':'自分の色';
+  $('colorNote').textContent=prefs.mode==='online'
+    ?'部屋を作る人の色で対戦するよ'
+    :(colorEditSide===0?labels[0]:labels[1])+'の色を選んでね';
   $('riskToggle').classList.toggle('on',prefs.risk);
   $('riskNoSevenToggle').classList.toggle('on',prefs.riskNoSeven);
   $('riskNoSevenToggle').disabled=!prefs.risk;
   $('variantToggle').classList.toggle('on',prefs.variant);
   $('startGameBtn').textContent=prefs.mode==='online'?'オンラインへ':'はじめる';
+}
+/* 色を選ぶ。相手と同じ色を選んだら入れ替える（同じ色同士にはならない） */
+function pickFlowerColor(side,id){
+  if(!validColorId(id))return false;
+  const pair=[prefs.myColor,prefs.oppColor];
+  if(pair[1-side]===id)pair[1-side]=pair[side];
+  pair[side]=id;
+  prefs.myColor=pair[0];prefs.oppColor=pair[1];
+  storageSet('field7-myColor',prefs.myColor);
+  storageSet('field7-oppColor',prefs.oppColor);
+  if(!game)displayColors=[prefs.myColor,prefs.oppColor]; /* 終了後の盤面は染め替えない */
+  return true;
 }
 function initMenu(){
   document.querySelectorAll('.flower-slot').forEach(s=>{
@@ -2936,8 +3113,11 @@ function initMenu(){
   document.querySelectorAll('#levelSeg button').forEach(b=>b.onclick=()=>{
     prefs.level=b.dataset.level;storageSet('field7-level',prefs.level);SE.ui();syncMenuUI();
   });
-  document.querySelectorAll('#colorPick button').forEach(b=>b.onclick=()=>{
-    prefs.color=b.dataset.color;storageSet('field7-color',prefs.color);SE.ui();syncMenuUI();
+  document.querySelectorAll('#pairPick button').forEach(b=>b.onclick=()=>{
+    colorEditSide=Number(b.dataset.side)||0;SE.ui();syncMenuUI();
+  });
+  document.querySelectorAll('#colorGrid button').forEach(b=>b.onclick=()=>{
+    pickFlowerColor(colorEditSide,b.dataset.color);SE.ui();syncMenuUI();renderAll();
   });
   const bindToggle=(id,key,storeKey)=>{
     $(id).onclick=()=>{prefs[key]=!prefs[key];storageSet(storeKey,prefs[key]?'1':'0');SE.ui();syncMenuUI();};
@@ -2967,7 +3147,7 @@ function flowerRowSVG(colors,invalid){
   /* 線ではなく花そのものを大きく満開に（8つは小さく灰色寄りで無効を示す） */
   colors.forEach((c,i)=>{
     if(!invalid)el('circle',{cx:i+0.5,cy:0.5,r:0.52,fill:'rgba(255,251,230,.9)'},svg);
-    const f=flowerSVG(svg,i+0.5,0.5,invalid?0.36:0.5,c);
+    const f=flowerSVG(svg,i+0.5,0.5,invalid?0.36:0.5,displayIdOfToken(c));
     if(invalid)f.setAttribute('opacity','0.55');
   });
   if(invalid){
@@ -2987,10 +3167,10 @@ const TUT=[
        n.style.cssText='font-size:34px;font-weight:900;line-height:1.1;color:'+color;
        d.appendChild(n);box.appendChild(d);
      };
-     mk(L.FACES[1],3,'var(--red-deep)');
+     mk(L.FACES[1],3,paletteOfToken('red').edge);
      const vs=document.createElement('div');vs.textContent='vs';
      vs.style.cssText='font-size:22px;font-weight:900';box.appendChild(vs);
-     mk(L.FACES[2],2,'var(--purple-deep)');}},
+     mk(L.FACES[2],2,paletteOfToken('purple').edge);}},
   {text:'シードを振って<br>出た面のまま置く',
    visual:box=>{box.appendChild(seedPreviewSVG(L.FACES[1],0,false,110));
      const a=document.createElement('div');a.textContent='➡';a.style.fontSize='34px';box.appendChild(a);
@@ -3007,7 +3187,7 @@ const TUT=[
    visual:box=>box.appendChild(flowerRowSVG(Array(7).fill('red')))},
   {text:'8つ以上は無効<br>相手の色7つは相手の勝ち',
    visual:box=>box.appendChild(flowerRowSVG(Array(8).fill('purple'),true))},
-  {text:'⚠️ リスク<br>1回だけ・早い者勝ち<br><small>全赤か全紫（50%）<br>引き分けなら使った人の負け</small>',
+  {text:'⚠️ リスク<br>1回だけ・早い者勝ち<br><small>どっちかの色で全花（50%）<br>引き分けなら使った人の負け</small>',
    visual:box=>{box.appendChild(seedPreviewSVG(['red','red','red','red'],0,true,100));
      const a=document.createElement('div');a.textContent='or';a.style.cssText='font-size:22px;font-weight:900';box.appendChild(a);
      box.appendChild(seedPreviewSVG(['purple','purple','purple','purple'],0,true,100));}},
@@ -3033,7 +3213,7 @@ function initHelp(){
   $('manualBox').innerHTML=`
     <h3>くわしいルール</h3>
     <b>用意:</b> 通常シード26個＋リスクシード1個。盤はありません。<br>
-    <b>色決め:</b> 赤と紫、どちらか選びます。<br>
+    <b>色決め:</b> 赤・紫・青・黄色・水色・ピンクから、自分と相手の色を選びます（同じ色は選べません）。<br>
     <b>先手決め:</b> 各自シードを1個振り、自分の花が多い方が先手。同数なら振り直し。
     先手はその面を1手目、後手はその面を2手目に置きます。<br>
     <b>手番:</b> シードを振り、出た面のまま（裏返さない）、置いてあるシードの
@@ -3043,7 +3223,7 @@ function initHelp(){
     <b>注意:</b> 自分の配置で相手の色が7つそろったら相手の勝ち。
     両方の色が同時に7つそろったら引き分けです。<br>
     <b>リスク:</b> 自分の手番に通常シードの代わりに、1回だけ早い者勝ちで使えます。
-    全赤か全紫が50%ずつ。引き分けで終わったら、使った人の負けです。
+    どっちかの色で全花が50%ずつ。引き分けで終わったら、使った人の負けです。
     通常シード26個を置き終わった時点でリスクが未使用なら、そのまま終了します。
     リスク使用済みなら通常26個＋リスク1個の計27個まで置きます。
     置ける場所がまったくないときだけパスできます。<br>
@@ -3140,7 +3320,7 @@ function connectRoom(code,role){
     joinedAt:Date.now(),oppInstanceId:'',
     topic:'realtime:field7-room-'+code,ref:0,joinRef:null,joined:false,
     peers:{},seq:0,lastSeq:-1,started:false,rematch:[false,false],
-    settings:currentSettings(),hostColor:prefs.color,
+    settings:currentSettings(),displayColors:[prefs.myColor,prefs.oppColor],
     session:L.createSession(role,myIndex,Date.now()),
     heartbeat:null,retrack:null,expiryTimer:null,peerGoneTimer:null,
     reconnects:0,intentional:false,helloTimer:null,
@@ -3303,13 +3483,15 @@ function handlePeerGone(net){
 }
 function sendLobby(net){
   netSend(net,{kind:'lobby',hostName:net.name,settings:net.settings,
-    hostColor:net.hostColor,started:net.started,rematch:net.rematch,
+    displayColors:net.displayColors,hostColor:net.displayColors[0]==='purple'?'purple':'red',started:net.started,rematch:net.rematch,
     guestIndex:1-net.myIndex});
   if(net.started&&game)broadcastState(net,'sync');
 }
 function broadcastState(net,event){
   net.seq++;
   netSend(net,{kind:'state',seq:net.seq,state:game,event:event||'',
+    displayColors:net.displayColors,
+    hostColor:net.displayColors[0]==='purple'?'purple':'red',
     rematch:net.rematch,started:net.started,guestIndex:1-net.myIndex});
   touchActivity(net);
 }
@@ -3318,13 +3500,12 @@ function startOnlineGame(swapColors){
   resetBoardPointers();cancelDiceAnim();
   mode='online';
   gameSeq++;resultShown=false;selected=null;previewRot=0;busy=false;hideBanner();
-  const hostColor=swapColors?L.otherColor(net.hostColor):net.hostColor;
-  net.hostColor=hostColor;
+  /* 部屋作成者の色組み合わせ（プレイヤー番号順）を両者で共有。
+     再戦では組み合わせを入れ替える。昇格後も displayColors を引き継ぐ */
+  if(swapColors)net.displayColors=[net.displayColors[1],net.displayColors[0]];
+  displayColors=[net.displayColors[0],net.displayColors[1]];
   const names=net.myIndex===0?[net.name,net.oppName]:[net.oppName,net.name];
-  /* ホスト権威側の player0 = 元ホスト。昇格後は myIndex が1のままなので色は index 基準で決める */
-  const colors=net.myIndex===0?[hostColor,L.otherColor(hostColor)]
-                              :[L.otherColor(hostColor),hostColor];
-  game=L.createGame({settings:net.settings,colors,names});
+  game=L.createGame({settings:net.settings,colors:['red','purple'],names});
   net.started=true;net.rematch=[false,false];
   L.sessionEvent(net.session,{type:'start'},Date.now());
   net.session.phase='playing';
@@ -3414,11 +3595,19 @@ function onNetMessage(net,msg){
     }
     net.oppName=cleanName(msg.hostName)||'相手';
     net.settings=msg.settings||net.settings;
-    net.hostColor=msg.hostColor||net.hostColor;
+    if(validColorPair(msg.displayColors)){
+      net.displayColors=[msg.displayColors[0],msg.displayColors[1]];
+      displayColors=[net.displayColors[0],net.displayColors[1]];
+    }else if(msg.hostColor==='red'||msg.hostColor==='purple'){
+      /* 旧版ホスト互換: hostColorだけ来たら赤/紫ペアとして受ける */
+      net.displayColors=msg.hostColor==='purple'?['purple','red']:['red','purple'];
+      displayColors=[net.displayColors[0],net.displayColors[1]];
+    }
     net.rematch=msg.rematch||net.rematch;
     L.sessionEvent(net.session,{type:'peerJoin'},Date.now());
     const s=net.settings;
-    $('onlineSub').textContent='ルール: リスク'+(s.risk?'あり':'なし')+
+    $('onlineSub').textContent='はな: '+colorName(displayColors[0])+' × '+colorName(displayColors[1])+
+      '／ルール: リスク'+(s.risk?'あり':'なし')+
       (s.risk&&s.riskNoSeven?'（7つ目禁止）':'')+(s.variant?'・半分ずらしOK':'');
     updateOnlinePanel();
   }else if(msg.kind==='intent'&&net.authority){
@@ -3433,6 +3622,14 @@ function onNetMessage(net,msg){
     }
     const firstState=!net.started;
     game=msg.state;net.started=!!msg.started;net.rematch=msg.rematch||[false,false];
+    if(validColorPair(msg.displayColors)){
+      net.displayColors=[msg.displayColors[0],msg.displayColors[1]];
+      displayColors=[net.displayColors[0],net.displayColors[1]];
+    }else if(msg.hostColor==='red'||msg.hostColor==='purple'){
+      /* 旧版ホスト互換: hostColorだけ来たら赤/紫ペアとして受ける */
+      net.displayColors=msg.hostColor==='purple'?['purple','red']:['red','purple'];
+      displayColors=[net.displayColors[0],net.displayColors[1]];
+    }
     if(game&&Array.isArray(game.players))game.players.forEach(pl=>{pl.name=cleanName(pl.name)||'相手';});
     mode='online';selected=null;previewRot=0;
     resultShown=(game.phase==='over'&&!firstState&&msg.event!=='start')?resultShown:false;
@@ -3604,7 +3801,8 @@ window.__FIELD7__={logic:L,getGame:()=>game,getMode:()=>mode,getNet:()=>NET,
   getSelected:()=>selected,setPreviewRot:r=>previewRot=r,getPreviewRot:()=>previewRot,
   isBusy:()=>busy,startLocalGame,doRoll,doRollFirst,confirmPlace,selectCandidate,
   connectRoom,startOnlineGame,onlineAction,leaveRoom,goMenu,renderAll,fitView,
-  rotatePreview,skipToResult,legalCache,
+  rotatePreview,skipToResult,legalCache,FLOWER_COLORS,pickFlowerColor,
+  getDisplayColors:()=>displayColors.slice(),validColorPair,
   getView:()=>view,prefs};
 
 </script>
