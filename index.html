@@ -506,6 +506,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;min-wid
     <div id="onlineWaitBox" class="hidden">
       <div class="sub">部屋コード</div>
       <div class="room-code" id="roomCodeShow">---</div>
+      <button class="ghost-btn" id="shareInviteBtn" type="button" style="background:#e9e2ff">📤 招待リンクを送る</button>
       <button class="ghost-btn" id="inviteLinkBtn">🔗 招待リンクをコピー</button>
       <div id="onlineStatus"></div>
       <button class="cta hidden" id="onlineStartBtn">はじめる</button>
@@ -4031,10 +4032,21 @@ function initOnline(){
     SE.ui();
     if(NET&&NET.authority&&NET.oppName&&!NET.started)startOnlineGame(false);
   };
+  const inviteUrl=()=>location.origin+location.pathname+'?room='+NET.code+
+      '&host='+encodeURIComponent(NET.authority?NET.name:(NET.oppName||(inviteParams&&inviteParams.host)||''));
+  let shareBusy=false;
+  $('shareInviteBtn').onclick=()=>{
+    if(shareBusy||!NET||!/^\d{3}$/.test(String(NET.code||'')))return;
+    const host=NET.authority?NET.name:(NET.oppName||(inviteParams&&inviteParams.host)||'');
+    const data={title:'FIELD7',text:(host?host+'さんの部屋':'FIELD7の部屋')+'（コード '+NET.code+'）で対戦しよう！',url:inviteUrl()};
+    if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+      shareBusy=true;
+      navigator.share(data).then(()=>{shareBusy=false},e=>{shareBusy=false;if(!e||e.name!=='AbortError')$('inviteLinkBtn').click()});
+    }else $('inviteLinkBtn').click();
+  };
   $('inviteLinkBtn').onclick=async()=>{
     if(!NET)return;
-    const url=location.origin+location.pathname+'?room='+NET.code+
-      '&host='+encodeURIComponent(NET.name);
+    const url=inviteUrl();
     try{await navigator.clipboard.writeText(url);toast('招待リンクをコピーしたよ');}
     catch(e){toast(url,5000);}
   };
